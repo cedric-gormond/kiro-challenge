@@ -1,0 +1,41 @@
+# Python artifacts
+__pycache__/
+*.py[oc]
+*.egg-info
+build/
+dist/
+wheels/
+
+# Virtual environments
+.venv/
+
+# Python caches
+.ruff_cache/
+.pytest_cache/
+
+# IDE/editor configs
+.vscode/
+
+# Operating system files
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+
+# Data and outputs
+data/
+documents/
+*.pdf
+output/
+plans/
+
+# Models
+models/
+
+# Lock files
+uv.lock
+
+#Custom
+.deprecated
+outputs

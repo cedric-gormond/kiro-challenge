@@ -1,0 +1,100 @@
+# Diabetes Prediction Pipeline Configuration
+
+general:
+  random_state: 42
+
+data:
+  min_date: "2000-01-01"
+  max_date: "2024-12-31"
+  min_age: 0
+  max_age: 110
+  drop_birth_date: true
+
+split:
+  n_splits: 5
+  shuffle: true
+  test_size: 0.2
+
+preprocessing:
+  # Imputation tier thresholds (% missing)
+  imputer_tier1: 30
+  imputer_tier2: 60
+  
+  # Outlier detection
+  outlier_lower_quantile: 0.01
+  outlier_upper_quantile: 0.99
+  outlier_z_threshold: 6.0
+
+models:
+  names:
+    - XGBoost
+    - LogisticRegression
+  
+  optimize_metric: f1
+  self_training_threshold: 0.9
+  feature_importance_top_n: 15
+
+# Hyperparameter grids for GridSearchCV
+hyperparameters:
+  LogisticRegression:
+
+    classifier__C: [0.01, 0.1, 1.0, 10.0]
+    
+    # Penalty type via l1_ratio (sklearn 1.8+ API - replaces deprecated 'penalty')
+    # 0.0 = pure L2 (Ridge) - stability, handles correlated features
+    # 0.3 = mostly L2 with some L1 - good compromise for medical data
+    # 0.7 = mostly L1 with some L2 - aggressive feature selection
+    # 1.0 = pure L1 (Lasso) - maximum sparsity, selects key predictors
+    # Testing 4 values gives good coverage: pure L2, light elastic, heavy elastic, pure L1
+    # NOTE : https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html
+    classifier__l1_ratio: [0.0, 0.3, 0.7, 1.0]
+    
+    # Max iterations: increase to ensure convergence on large imbalanced dataset
+    # Higher iterations especially needed for L1 (slower to converge)
+    classifier__max_iter: [2000, 5000]
+  
+  XGBoost:
+    # Number of trees: balance between underfitting and overfitting
+    # Fewer trees = faster, more trees = better fit (with proper regularization)
+    classifier__n_estimators: [100, 200, 300]
+    
+    # Tree depth: critical for capturing interactions in medical data
+    # Shallow (3) = simpler model, deeper (7) = captures complex interactions
+    classifier__max_depth: [3, 5, 7]
+    
+    # Learning rate: smaller = more robust but needs more trees
+    # 0.01 is conservative, 0.1 is standard, paired with n_estimators
+    classifier__learning_rate: [0.01, 0.05, 0.1]
+    
+    # Subsample: prevents overfitting via stochastic gradient boosting
+    # 0.8-1.0 is standard range for imbalanced data
+    classifier__subsample: [0.8, 1.0]
+    
+    # L1 regularization (alpha): feature selection, important for high-dim medical data
+    # 0.0 = no L1, 0.1 = moderate, helps reduce overfitting
+    classifier__reg_alpha: [0.0, 0.1]
+
+# Default model parameters
+default_params:
+  LogisticRegression:
+    l1_ratio: 0.0  # Default to L2 regularization
+    C: 1.0
+    class_weight: "balanced"
+    max_iter: 2000 
+    solver: "saga"
+  
+  XGBoost:
+    n_estimators: 100
+    max_depth: 5
+    learning_rate: 0.05
+    min_child_weight: 3
+    gamma: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.1
+    reg_lambda: 1.0
+    eval_metric: "auc"
+
+logging:
+  file: output/output.log
+  level: INFO

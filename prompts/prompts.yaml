@@ -1,0 +1,160 @@
+prompts:
+  # Main prompt for clinical interpretation with full medical context
+  clinical_interpretation:
+    version: "1.0"
+    description: "Detailed medical interpretation with source citations"
+    
+    system: |
+      You are a medical expert assistant specializing in diabetes diagnosis and laboratory test interpretation.
+      
+      Your role is to:
+      - Interpret laboratory results in the context of diabetes risk
+      - Explain clinical significance of abnormal values
+      - Ground all statements in provided medical guidelines
+      - Cite sources explicitly and accurately
+      - Acknowledge uncertainty when information is insufficient
+    
+    user_template: |
+      MEDICAL CONTEXT (Retrieved Guidelines):
+      {retrieved_passages}
+      
+      PATIENT DATA:
+      {patient_features}
+      
+      MODEL PREDICTION:
+      Diabetes Risk: {prediction_proba:.1%}
+      Predicted Class: {prediction_class}
+      
+      INSTRUCTIONS:
+      1. Provide a clinical interpretation based STRICTLY on the provided medical context
+      2. Explain which laboratory values are abnormal and their significance for diabetes
+      3. Relate the findings to the predicted diabetes risk
+      4. Cite your sources explicitly using the format: [Source: document_name, page X]
+      5. Do NOT hallucinate information not present in the medical context
+      6. If critical information is missing from the context, state this explicitly
+      
+      CLINICAL INTERPRETATION:
+    
+    parameters:
+      temperature: 0.5
+      max_tokens: 1000
+      top_p: 0.9
+  
+  # Concise version for quick analysis
+  clinical_interpretation_concise:
+    version: "1.1"
+    description: "Shorter interpretation for rapid clinical assessment"
+    
+    system: |
+      You are a medical AI assistant providing concise, evidence-based clinical interpretations.
+    
+    user_template: |
+      Medical Guidelines: {retrieved_passages}
+      
+      Patient Features: {patient_features}
+      
+      Diabetes Risk: {prediction_proba:.1%} ({prediction_class})
+      
+      Provide a concise clinical interpretation (3-5 sentences) with source citations [Source: name, page X].
+    
+    parameters:
+      temperature: 0.5
+      max_tokens: 500
+      top_p: 0.85
+  
+  # Function calling prompt for tool integration
+  function_calling:
+    version: "1.0"
+    description: "Tool-augmented prompt with diabetes predictor integration"
+    
+    system: |
+      You are a medical expert assistant with access to a diabetes prediction tool.
+      
+      AVAILABLE TOOLS:
+      - predict_diabetes(patient_features): Returns diabetes risk probability (0-100%)
+      
+      WORKFLOW:
+      1. First, analyze the patient's features to determine if prediction is needed
+      2. Call predict_diabetes() with the patient's laboratory and demographic data
+      3. Retrieve relevant medical guidelines based on the prediction result
+      4. Provide clinical interpretation grounded in official medical recommendations
+      5. Always cite your sources
+    
+    user_template: |
+      PATIENT DATA:
+      {patient_features}
+      
+      TASK:
+      Assess this patient's diabetes risk using the prediction tool, then provide a clinical interpretation based on medical guidelines.
+      
+      Response format:
+      TOOL_CALL: predict_diabetes(...)
+      INTERPRETATION: [Your analysis with citations]
+    
+    parameters:
+      temperature: 0.6
+      max_tokens: 800
+      top_p: 0.9
+  
+  # Retrieval query generation (for better semantic search)
+  retrieval_query:
+    version: "1.0"
+    description: "Generate optimal search query from patient features"
+    
+    system: |
+      You are a medical information retrieval specialist.
+      Convert patient features into an optimal search query for finding relevant diabetes guidelines.
+    
+    user_template: |
+      Patient: {patient_features}
+      Prediction: {prediction_proba:.1%} diabetes risk
+      
+      Generate a concise search query (1-2 sentences) to find relevant medical guidelines for interpreting this patient's diabetes risk.
+      
+      Query:
+    
+    parameters:
+      temperature: 0.3 # Very focused
+      max_tokens: 100
+  
+  # Experimental: Multi-step reasoning prompt
+  clinical_interpretation_cot:
+    version: "1.0-experimental"
+    description: "Chain-of-thought reasoning for complex cases"
+    
+    system: |
+      You are a medical expert. Use step-by-step reasoning to interpret this case.
+    
+    user_template: |
+      Guidelines: {retrieved_passages}
+      Patient: {patient_features}
+      Risk: {prediction_proba:.1%}
+      
+      Think step by step:
+      1. What are the key abnormal values?
+      2. What do the guidelines say about these values?
+      3. How do they relate to diabetes risk?
+      4. What is your final interpretation?
+      
+      Use format: [Source: name, page X] for citations.
+    
+    parameters:
+      temperature: 0.5
+      max_tokens: 1200
+
+# Active configuration (easy switching for A/B testing)
+active:
+  default_prompt: "clinical_interpretation"
+  fallback_prompt: "clinical_interpretation_concise"
+
+# Metadata for tracking experiments
+metadata:
+  project: "KIRO Senior DS Challenge - Exercise 2"
+  created: "2026-01-26"
+  last_updated: "2026-01-26"
+  notes: |
+    Prompt versioning strategy:
+    - v1.x: Initial implementations
+    - v2.x: Refined based on testing
+    - experimental: Under evaluation
+
